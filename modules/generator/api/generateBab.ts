@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { GenerationPayload, GenerationResult, PlagiarismMetrics } from '@/tokens/types/domain.types';
+import type { GenerationPayload, GenerationResult } from '@/tokens/types/domain.types';
 import { callDeepseekChat } from '@/services/ai/deepseekClient';
 import { buildSystemPrompt, buildUserPrompt } from '@/services/ai/promptBuilder';
 import { postProcess } from '@/services/ai/postProcessor';
 import { embedText } from '@/services/embedding/huggingFaceClient';
 import { matchDocumentChunks } from '@/services/db/vectorQueries';
+import { checkLocalPlagiarism } from '@/services/plagiarism/localSimilarity';
 
 const RAG_MATCH_THRESHOLD = 0.7;
 const RAG_MATCH_COUNT = 5;
@@ -39,10 +40,6 @@ async function retrieveContext(
  * Per PRD_AI_Tugas_Akhir.md section 5.1 pipeline and 10.1 functional
  * requirements 4-9. Assumes `payload` already passed validateGenerationPayload
  * (done in app/api/generate/route.ts, the real Next.js route handler).
- *
- * The plagiarism engine (requirement 8) is not wired in yet — that lands in
- * Phase 3. Until then this returns a neutral plagiarism result rather than
- * fabricating one.
  */
 export async function generateBab(supabase: SupabaseClient, payload: GenerationPayload): Promise<GenerationResult> {
   const retrievedChunks = await retrieveContext(supabase, payload);
@@ -62,12 +59,7 @@ export async function generateBab(supabase: SupabaseClient, payload: GenerationP
 
   const generatedText = postProcess(completion.text);
 
-  const plagiarismMetrics: PlagiarismMetrics = {
-    maxSimilarity: 0,
-    avgSimilarity: 0,
-    warning: false,
-    matches: [], // TODO(Phase 3): services/plagiarism/similarityEngine.ts
-  };
+  const plagiarismMetrics = await checkLocalPlagiarism(supabase, generatedText, payload.bab);
 
   return {
     bab: payload.bab,
