@@ -73,6 +73,8 @@ export interface GenerationLogRow {
   generation_time_ms: number | null;
   ip_address: string | null;
   user_agent: string | null;
+  share_token: string | null;
+  is_shared: boolean;
   created_at: string;
 }
 

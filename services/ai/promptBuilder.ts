@@ -1,5 +1,6 @@
 import type { BabId } from '@/tokens/types/domain.types';
 import { GENERAL_PERSONA, BAB_PROMPTS } from './personaLibrary';
+import { getFacultyTemplate } from './facultyTemplates';
 
 /**
  * Per PRD_AI_Tugas_Akhir.md section 5.1 (Prompt Engineer stage) and 10.1.
@@ -10,12 +11,20 @@ export interface PromptContext {
   bab: BabId;
   topic: string;
   additionalContext: string;
+  faculty?: string;
   retrievedChunks?: string[];
   fewShotExamples?: string[];
 }
 
 export function buildSystemPrompt(ctx: PromptContext): string {
   const sections = [GENERAL_PERSONA, BAB_PROMPTS[ctx.bab]];
+
+  const facultyTemplate = getFacultyTemplate(ctx.faculty);
+  if (facultyTemplate) {
+    sections.push(
+      `PANDUAN KHUSUS FAKULTAS ${ctx.faculty}:\n${facultyTemplate.citationGuidance}\n${facultyTemplate.vocabularyNote}`,
+    );
+  }
 
   if (ctx.retrievedChunks?.length) {
     sections.push(

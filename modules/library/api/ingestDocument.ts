@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BabId, CitationStyle, DocumentType } from '@/tokens/types/domain.types';
 import { extractAndChunkPdf } from '@/services/pdf/pdfExtractor';
-import { embedTexts } from '@/services/embedding/huggingFaceClient';
+import { embedTexts } from '@/services/embedding/embeddingClient';
 import { insertDocument, insertDocumentChunks } from '@/services/db/documentRepository';
 import { AiGatewayError } from '@/services/http/errorHandler';
 

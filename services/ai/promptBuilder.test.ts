@@ -26,6 +26,20 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('KONTEKS PEDOMAN INSTITUSI');
     expect(prompt).not.toContain('CONTOH GAYA PENULISAN');
   });
+
+  it('includes a faculty-specific template when the faculty is recognized', () => {
+    const prompt = buildSystemPrompt({ bab: 'bab1', topic: 'x', additionalContext: '', faculty: 'Ekonomi' });
+    expect(prompt).toContain('PANDUAN KHUSUS FAKULTAS Ekonomi');
+    expect(prompt).toContain('BPS');
+  });
+
+  it('omits the faculty section for an unrecognized or missing faculty', () => {
+    const noFaculty = buildSystemPrompt({ bab: 'bab1', topic: 'x', additionalContext: '' });
+    expect(noFaculty).not.toContain('PANDUAN KHUSUS FAKULTAS');
+
+    const unknownFaculty = buildSystemPrompt({ bab: 'bab1', topic: 'x', additionalContext: '', faculty: 'Antariksa' });
+    expect(unknownFaculty).not.toContain('PANDUAN KHUSUS FAKULTAS');
+  });
 });
 
 describe('buildUserPrompt', () => {

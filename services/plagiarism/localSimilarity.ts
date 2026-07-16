@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BabId, PlagiarismMetrics } from '@/tokens/types/domain.types';
-import { embedText } from '@/services/embedding/huggingFaceClient';
+import { embedText } from '@/services/embedding/embeddingClient';
 import { matchDocumentChunks } from '@/services/db/vectorQueries';
 import { classifySeverity } from './similarityEngine';
 
