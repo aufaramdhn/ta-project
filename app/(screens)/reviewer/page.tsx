@@ -27,8 +27,8 @@ export default function ReviewerPage() {
 
   return (
     <DashboardShell activePath="/reviewer" pageTitle="Reviewer">
-      <div className="flex gap-8">
-        <aside className="w-96 shrink-0 space-y-5 rounded-[var(--radius-md)] border border-base-200 bg-base-100 p-6">
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <aside className="w-full shrink-0 space-y-5 rounded-[var(--radius-md)] border border-base-200 bg-base-100 p-6 lg:w-96">
           <ReviewUploader />
 
           <Button

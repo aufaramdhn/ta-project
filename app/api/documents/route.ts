@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { BabId, DocumentType } from '@/tokens/types/domain.types';
 import { apiSuccess } from '@/tokens/types/api.types';
-import { createRequestSupabaseClient } from '@/services/db/supabaseClient';
+import { createRequestSupabaseClient } from '@/services/db/supabaseServerClient';
 import { listDocuments } from '@/services/db/documentRepository';
 
 /** GET /api/documents — per docs/API_SPECIFICATION.md (?fileType=&bab=&faculty=). */

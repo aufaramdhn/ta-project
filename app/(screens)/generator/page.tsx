@@ -34,8 +34,8 @@ export default function GeneratorPage() {
 
   return (
     <DashboardShell activePath="/generator" pageTitle="Generator / BAB 1 - Pendahuluan">
-      <div className="flex gap-8">
-        <aside className="w-96 shrink-0 space-y-5 rounded-[var(--radius-md)] border border-base-200 bg-base-100 p-6">
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <aside className="w-full shrink-0 space-y-5 rounded-[var(--radius-md)] border border-base-200 bg-base-100 p-6 lg:w-96">
           <div className="space-y-2">
             <Typography variant="label">BAB</Typography>
             <BabSelector />

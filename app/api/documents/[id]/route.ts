@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { apiSuccess, apiError } from '@/tokens/types/api.types';
-import { createRequestSupabaseClient } from '@/services/db/supabaseClient';
+import { createRequestSupabaseClient } from '@/services/db/supabaseServerClient';
 import { deleteDocumentAndFile } from '@/modules/library/api/deleteDocument';
 
 /** DELETE /api/documents/[id] — per PRD_AI_Tugas_Akhir.md section 10.3 functional requirement 7. */
