@@ -7,6 +7,11 @@ import { Button } from '@/elements/Button';
 import { Skeleton } from '@/elements/Skeleton';
 import { AuthGuard, useAuthStore, signOut } from '@/modules/auth';
 import { useGenerationHistory } from '@/lib/hooks/useGenerationHistory';
+import { useUsageStats } from '@/lib/hooks/useUsageStats';
+import { useShareGeneration } from '@/lib/hooks/useShareGeneration';
+
+/** Per docs/DEPLOYMENT_RUNBOOK.md section 8.3: per-user daily alert threshold. */
+const DAILY_COST_WARNING_USD = 1;
 
 const BAB_LABELS: Record<string, string> = {
   bab1: 'BAB 1',
@@ -21,6 +26,8 @@ function SettingsContent() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { data: history, isLoading } = useGenerationHistory();
+  const { data: usage } = useUsageStats(user?.id);
+  const { mutate: share, isPending: isSharing } = useShareGeneration();
 
   async function handleSignOut() {
     await signOut();
@@ -37,6 +44,39 @@ function SettingsContent() {
           Keluar
         </Button>
       </div>
+
+      {usage && (
+        <div className="space-y-3">
+          <Typography variant="h3">Penggunaan</Typography>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-[var(--radius-md)] border border-base-200 bg-base-100 p-4">
+              <Typography variant="bodyXs" className="text-base-500">
+                Hari Ini
+              </Typography>
+              <Typography
+                variant="h2"
+                className={usage.todayCostUsd > DAILY_COST_WARNING_USD ? 'text-warning-500' : 'text-base-800'}
+              >
+                ${usage.todayCostUsd.toFixed(3)}
+              </Typography>
+              <Typography variant="bodyXs" className="text-base-500">
+                {usage.todayTokens.toLocaleString('id-ID')} tokens
+              </Typography>
+            </div>
+            <div className="rounded-[var(--radius-md)] border border-base-200 bg-base-100 p-4">
+              <Typography variant="bodyXs" className="text-base-500">
+                Bulan Ini
+              </Typography>
+              <Typography variant="h2" className="text-base-800">
+                ${usage.monthCostUsd.toFixed(3)}
+              </Typography>
+              <Typography variant="bodyXs" className="text-base-500">
+                {usage.monthTokens.toLocaleString('id-ID')} tokens
+              </Typography>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="space-y-3">
         <Typography variant="h3">Riwayat Generate</Typography>
@@ -68,8 +108,12 @@ function SettingsContent() {
                   <Typography variant="bodyXs" className="text-base-500">
                     {new Date(log.created_at).toLocaleString('id-ID')} · {log.tokens_used ?? 0} tokens
                     {log.plagiarism_warning ? ' · Perlu ditinjau' : ''}
+                    {log.is_shared ? ' · Dibagikan' : ''}
                   </Typography>
                 </div>
+                <Button variant="ghost" size="compact" isLoading={isSharing} onClick={() => share(log.id)}>
+                  Share
+                </Button>
               </li>
             ))}
           </ul>

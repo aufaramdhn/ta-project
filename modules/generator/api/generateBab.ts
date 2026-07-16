@@ -3,7 +3,7 @@ import type { GenerationPayload, GenerationResult } from '@/tokens/types/domain.
 import { callDeepseekChat } from '@/services/ai/deepseekClient';
 import { buildSystemPrompt, buildUserPrompt } from '@/services/ai/promptBuilder';
 import { postProcess } from '@/services/ai/postProcessor';
-import { embedText } from '@/services/embedding/huggingFaceClient';
+import { embedText } from '@/services/embedding/embeddingClient';
 import { matchDocumentChunks } from '@/services/db/vectorQueries';
 import { checkLocalPlagiarism } from '@/services/plagiarism/localSimilarity';
 
@@ -48,6 +48,7 @@ export async function generateBab(supabase: SupabaseClient, payload: GenerationP
     bab: payload.bab,
     topic: payload.topic,
     additionalContext: payload.additionalContext,
+    faculty: payload.faculty,
     retrievedChunks,
   });
   const userPrompt = buildUserPrompt(payload);
