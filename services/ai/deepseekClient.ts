@@ -56,9 +56,14 @@ async function requestChatCompletion(
 }
 
 /**
- * Fallback per PRD_AI_Tugas_Akhir.md section 9.2: Gemini 1.5 Flash (free
- * tier) via OpenRouter, used only when DeepSeek exhausts its retries on a
- * retryable (429/5xx) error.
+ * Fallback per PRD_AI_Tugas_Akhir.md section 9.2, used when DeepSeek exhausts
+ * its retries on a retryable (429/5xx) error, or as the primary provider
+ * when DEEPSEEK_API_KEY isn't set at all.
+ *
+ * Uses `openrouter/free`, OpenRouter's auto-router across whichever free
+ * model is currently available, rather than pinning a specific vendor's free
+ * slug — OpenRouter's free-tier lineup rotates (e.g. Gemini's free slot was
+ * pulled after this was first written), so a hardcoded model id goes stale.
  */
 async function callOpenRouterFallback(
   messages: ChatMessage[],
@@ -70,7 +75,7 @@ async function callOpenRouterFallback(
   }
 
   const data = await requestChatCompletion('https://openrouter.ai/api/v1/chat/completions', apiKey, {
-    model: 'google/gemini-flash-1.5:free',
+    model: 'openrouter/free',
     messages,
     temperature: options.temperature,
     max_tokens: options.maxTokens,
@@ -79,7 +84,7 @@ async function callOpenRouterFallback(
   return {
     text: data.choices[0]?.message.content ?? '',
     tokensUsed: data.usage?.total_tokens ?? 0,
-    modelUsed: 'gemini-1.5-flash (openrouter fallback)',
+    modelUsed: 'openrouter/free',
   };
 }
 
@@ -87,20 +92,26 @@ async function callOpenRouterFallback(
  * Calls DeepSeek chat completions with retry + exponential backoff (1s, 2s,
  * 4s per PRD section 9.2), falling back to Gemini via OpenRouter if all
  * attempts fail with a retryable (429/5xx) status.
+ *
+ * If DEEPSEEK_API_KEY isn't set at all, this skips straight to the Gemini
+ * fallback as the primary provider — a deliberate accommodation for running
+ * on OpenRouter's free tier alone (no DeepSeek credit) rather than the
+ * no-key case being a hard error.
  */
 export async function callDeepseekChat(
   messages: ChatMessage[],
   options: ChatCompletionOptions = {},
 ): Promise<ChatCompletionResult> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
+  const temperature = options.temperature ?? 0.7;
+  const maxTokens = options.maxTokens ?? 4000;
+
   if (!apiKey) {
-    throw new AiGatewayError('DEEPSEEK_API_KEY is not configured', 'AI_GATEWAY_NOT_CONFIGURED');
+    return callOpenRouterFallback(messages, { temperature, maxTokens });
   }
 
   const baseUrl = process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com/v1';
   const model = options.model ?? 'deepseek-chat';
-  const temperature = options.temperature ?? 0.7;
-  const maxTokens = options.maxTokens ?? 4000;
 
   let lastError: unknown;
 
@@ -122,6 +133,11 @@ export async function callDeepseekChat(
       lastError = error;
       const status = (error as AiGatewayError & { status?: number }).status;
 
+      // 401/403: the key is missing/invalid/out of credit — retrying won't help,
+      // but unlike a genuine client error (400) it's still worth falling back
+      // to Gemini rather than failing the request outright.
+      if (status === 401 || status === 403) break;
+
       if (status === undefined || !isRetryableStatus(status)) {
         throw error;
       }
@@ -134,7 +150,11 @@ export async function callDeepseekChat(
 
   try {
     return await callOpenRouterFallback(messages, { temperature, maxTokens });
-  } catch {
+  } catch (fallbackError) {
+    // Surface the fallback's own error, not the DeepSeek error that triggered
+    // it — swallowing it here previously made "fallback also failed" look
+    // identical to "DeepSeek failed", which is undebuggable from the outside.
+    if (fallbackError instanceof Error) throw fallbackError;
     throw lastError instanceof Error
       ? lastError
       : new AiGatewayError('DeepSeek API did not respond within the allocated time.', 'AI_GATEWAY_TIMEOUT');
