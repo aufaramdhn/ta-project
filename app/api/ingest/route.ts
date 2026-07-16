@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { BabId, CitationStyle, DocumentType } from '@/tokens/types/domain.types';
 import { apiSuccess, apiError } from '@/tokens/types/api.types';
-import { createRequestSupabaseClient } from '@/services/db/supabaseClient';
+import { createRequestSupabaseClient } from '@/services/db/supabaseServerClient';
 import { ingestDocument } from '@/modules/library/api/ingestDocument';
 import { AiGatewayError } from '@/services/http/errorHandler';
 

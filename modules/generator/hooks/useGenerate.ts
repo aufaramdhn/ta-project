@@ -2,6 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import type { GenerationPayload } from '@/tokens/types/domain.types';
 import type { ApiResponse } from '@/tokens/types/api.types';
 import { useGeneratorStore } from '@/modules/generator/stores/generatorStore';
+import { getOrCreateAnonSessionId } from '@/lib/utils/anonSession';
+import { useToastStore } from '@/blocks/Toast';
 
 type GenerateApiData = {
   bab: GenerationPayload['bab'];
@@ -14,7 +16,10 @@ type GenerateApiData = {
 async function postGenerate(payload: GenerationPayload): Promise<GenerateApiData> {
   const response = await fetch('/api/generate', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-anon-session-id': getOrCreateAnonSessionId(),
+    },
     body: JSON.stringify(payload),
   });
 
@@ -51,6 +56,7 @@ export function useGenerate() {
     },
     onError: (error: Error) => {
       setError(error.message);
+      useToastStore.getState().show(error.message, 'error');
     },
   });
 }

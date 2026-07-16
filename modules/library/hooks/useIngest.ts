@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { BabId, CitationStyle, DocumentType } from '@/tokens/types/domain.types';
 import type { ApiResponse } from '@/tokens/types/api.types';
 import { useLibraryStore } from '@/modules/library/stores/libraryStore';
+import { useToastStore } from '@/blocks/Toast';
 
 export interface IngestFormInput {
   file: File;
@@ -58,7 +59,11 @@ export function useIngest() {
     onSuccess: () => {
       finishUpload();
       queryClient.invalidateQueries({ queryKey: ['documents'] });
+      useToastStore.getState().show('Dokumen berhasil diupload dan diindeks.', 'success');
     },
-    onError: (error: Error) => setUploadError(error.message),
+    onError: (error: Error) => {
+      setUploadError(error.message);
+      useToastStore.getState().show(error.message, 'error');
+    },
   });
 }

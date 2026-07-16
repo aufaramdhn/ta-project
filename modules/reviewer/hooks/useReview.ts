@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { ReviewPayload, ReviewResult } from '@/tokens/types/domain.types';
 import type { ApiResponse } from '@/tokens/types/api.types';
 import { useReviewerStore } from '@/modules/reviewer/stores/reviewerStore';
+import { useToastStore } from '@/blocks/Toast';
 
 async function postReview(payload: ReviewPayload): Promise<ReviewResult> {
   const response = await fetch('/api/review', {
@@ -27,6 +28,9 @@ export function useReview() {
       return postReview(payload);
     },
     onSuccess: setResult,
-    onError: (error: Error) => setError(error.message),
+    onError: (error: Error) => {
+      setError(error.message);
+      useToastStore.getState().show(error.message, 'error');
+    },
   });
 }

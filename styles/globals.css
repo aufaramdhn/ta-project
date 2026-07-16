@@ -125,6 +125,18 @@
   --z-loading-overlay: 80;
 }
 
+/* 6.2 Toast / Notification: "Slide up 0.3s ease-out" */
+@keyframes toast-slide-in {
+  from {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 body {
   background: var(--color-base-50);
   color: var(--color-base-700);
